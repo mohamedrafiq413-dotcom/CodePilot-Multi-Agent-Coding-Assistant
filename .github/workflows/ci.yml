@@ -59,6 +59,8 @@ jobs:
       - name: Resolve and check the application environment
         run: |
           python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install pip==26.3.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           .\.venv\Scripts\python.exe -m pip install -r requirements.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           .\.venv\Scripts\python.exe -m pip check
