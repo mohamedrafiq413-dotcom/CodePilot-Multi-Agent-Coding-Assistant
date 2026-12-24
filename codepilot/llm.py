@@ -1,4 +1,4 @@
-"""Gemini REST client and deterministic offline mock."""
+"""Local Ollama, Gemini REST client and deterministic offline mock."""
 from __future__ import annotations
 import json, os, urllib.error, urllib.request
 
@@ -42,9 +42,25 @@ class MockLLM:
             return json.dumps({"approved": passed, "feedback": "Tests passed." if passed else "Inspect and fix the test output."})
         return "{}" if json_mode else ""
 
-def get_llm():
+def selected_mode():
     if os.environ.get("CODEPILOT_MOCK") == "1":
+        return "mock"
+    mode = os.getenv("CODEPILOT_LLM", "auto").strip().lower()
+    if mode == "auto":
+        return "gemini" if os.getenv("GEMINI_API_KEY") else "mock"
+    if mode not in ("mock", "gemini", "ollama"):
+        raise ValueError("Unknown CODEPILOT_LLM")
+    return mode
+
+
+def get_llm(mode=None):
+    if mode is None:
+        mode = selected_mode()
+    if mode == "mock":
         return MockLLM()
-    if os.environ.get("GEMINI_API_KEY"):
+    if mode == "ollama":
+        from codepilot.ollama import OllamaLLM
+        return OllamaLLM()
+    if mode == "gemini" and os.getenv("CODEPILOT_MOCK") != "1":
         return GeminiLLM()
-    return MockLLM()
+    raise ValueError("Unknown or disabled LLM mode")

@@ -10,8 +10,8 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from codepilot.sandbox import pytest_succeeded
 
-PLANNER = ('You are the PLANNER agent. Return JSON only: {"steps":[...],"module":"solution.py","test_module":"test_solution.py"}. '
-           'Choose simple relative Python filenames. Never request shell commands or secrets.')
+from codepilot.planner import PLANNER, parse_plan
+
 CODER = ('You are the CODER agent. Return only one fenced Python code block for the requested file. '
          'Write maintainable code and tests. Never include network calls, credential access, destructive actions, or subprocess execution.')
 REVIEWER = 'You are the REVIEWER agent. Return JSON only: {"approved":true|false,"feedback":"..."}. Approve only when test output explicitly reports success.'
@@ -263,15 +263,7 @@ def build_graph(llm, session):
     from langgraph.graph import END, StateGraph
 
     async def plan_node(state: AgentState):
-        plan = _extract_json(llm.generate(PLANNER, state["task"], json_mode=True))
-        for key in ("module", "test_module"):
-            name = plan.get(key, "")
-            if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+\.py", name) or ".." in name:
-                raise ValueError(f"Unsafe or invalid planned filename: {name!r}")
-        if not plan["test_module"].startswith("test_"):
-            raise ValueError("The planned test filename must start with 'test_'")
-        if plan["module"] == plan["test_module"]:
-            raise ValueError("Implementation and test filenames must differ")
+        plan = parse_plan(llm.generate(PLANNER, state["task"], json_mode=True))
         return {"plan": plan, "iteration": 0, "feedback": "", "log": [{"stage": "planner", "plan": plan}]}
 
     async def retrieve_node(state: AgentState):

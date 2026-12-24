@@ -2,7 +2,7 @@
 
 Original CodePilot source and accompanying documentation are available under the [MIT License](LICENSE). Copyright (c) 2026 Mohamedrafiq K.
 
-CodePilot takes a coding task, retrieves guidance from local documents, generates Python and pytest files, and returns a review decision with a test trace. The default MockLLM is a deterministic palindrome demo. Live generation uses an optional Gemini API key.
+CodePilot takes a coding task, retrieves guidance from local documents, generates Python and pytest files, and returns a review decision with a test trace. The default MockLLM is a deterministic palindrome demo. Live generation supports Gemini or local Ollama.
 
 > Treat generated code as untrusted. Tests run only in a restricted Docker container. Review generated changes before using them.
 
@@ -125,3 +125,15 @@ Local Windows results on December 22, 2026, using Python 3.12 and pytest 9.0.3
 - GitHub REST API: https://docs.github.com/en/rest
 - Playwright Python: https://playwright.dev/python/
 - pytest: https://docs.pytest.org/
+
+## Optional local Ollama
+
+Use an existing Ollama service with `phi3.5:3.8b` installed. In Streamlit select **Ollama (local) - phi3.5:3.8b**. For the CLI or API, set `$env:CODEPILOT_LLM = "ollama"` before startup. Unset `CODEPILOT_MOCK=1` to change the environment default. Other modes are `mock`, `gemini` and `auto` (default, Gemini with a key and MockLLM otherwise). The UI selection applies to that session.
+
+Local generation posts only to `http://127.0.0.1:11434/api/generate` with proxies and redirects disabled. No pulls or cloud fallback. Each call requests immediate unloading, so multi-agent runs can incur repeated loading time. The existing MCP, cached embedding and Docker prerequisites still apply.
+
+- Python 3.11+, Windows or Linux with /proc/meminfo. Start with at least 4096 MiB available. Every 0.5 seconds the client checks for less than 1536 MiB available and cancels the request if needed. Cancellation requests unloading with a five-second cleanup deadline. This is a host RAM check, not a hard allocation limit.
+- Each request allows 6000 input characters, a 2048-token context, 512 generated tokens and 120 seconds. Long prompts may exceed the token window even within the character limit. Complex tasks may fail due to short context, malformed JSON or invalid Python.
+- Run `python -m scripts.verify_ollama` from the project root for a single Coder call with six independent palindrome cases in the existing Docker sandbox. Check `ollama ps` afterward. This isolates coding quality from planning, retrieval and model-generated tests.
+
+On 2026-12-24 the direct Coder check failed. Inference took 38.46 s. Docker took 5.60 s and reported a syntax error at `return cleaned extr` during collection. Zero cases ran. The model also included example comments despite instructions. The model was unloaded afterward.

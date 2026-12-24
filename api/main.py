@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
 from codepilot.agents import run_task
-from codepilot.llm import get_llm
+from codepilot.llm import get_llm, selected_mode
 
 logger = logging.getLogger(__name__)
 _bearer = HTTPBearer(auto_error=False)
@@ -22,7 +22,7 @@ class TaskRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "llm_mode": "gemini" if os.getenv("GEMINI_API_KEY") and os.getenv("CODEPILOT_MOCK") != "1" else "mock"}
+    return {"status": "ok", "llm_mode": selected_mode()}
 
 
 def _authorize_local_request(
